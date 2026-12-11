@@ -86,7 +86,7 @@ def tokenize(source: str) -> list[Token]:
             pos += 2
             col += 2
         # Все арифметические знаки имеют один тип токена
-        elif ch in "+-*/":
+        elif ch in "+-*/%":
             tokens.append(Token("OPERATOR", ch, line, col))
             pos += 1
             col += 1
@@ -241,7 +241,7 @@ class Parser:
     def term(self) -> Expression:
         # Умножение и деление разбираются до сложения и вычитания
         node = self.factor()
-        while self.current.kind == "OPERATOR" and self.current.value in ("*", "/"):
+        while self.current.kind == "OPERATOR" and self.current.value in ("*", "/", "%"):
             token = self.current
             self.pos += 1
             node = Binary(token, node, self.factor())
@@ -337,13 +337,15 @@ class Interpreter:
             return left - right
         if operator == "*":
             return left * right
-        # Осталась операция деления; нулевой делитель запрещён
         if right == 0:
             raise PascalError(
                 "runtime", "division by zero", node.right.token.line, node.right.token.col
             )
+        elif operator == "%":
+            return left % right
         # Обычное деление Python всегда возвращает float
-        return left / right
+        elif operator == "/":
+            return left / right
 
 
 # Точка входа принимает список аргументов, что упрощает тестирование
