@@ -1,0 +1,12 @@
+// Три раза мигнуть красным (виртуальное время: 3000ms)
+leds 6;
+set all color #FF0000;
+set all brightness 50%;
+repeat 3 {
+  on all;
+  wait 500ms;
+  off all;
+  wait 500ms;
+}
+set 2 color #FFFFFF;
+wait 500ms;
