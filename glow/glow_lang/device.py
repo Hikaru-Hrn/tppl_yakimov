@@ -15,7 +15,7 @@ def _configure_serial(fd: int, baudrate: int) -> None:
         raise DeviceError(f"неподдерживаемая скорость порта: {baudrate}")
 
     attrs = termios.tcgetattr(fd)
-    # Input flags: отключить обработку break, чётности и преобразования CR/LF
+    # Input flags: отключить обработку break, чётности, XON/XOFF и преобразования CR/LF
     attrs[0] &= ~(
         termios.IGNBRK
         | termios.BRKINT
@@ -25,11 +25,13 @@ def _configure_serial(fd: int, baudrate: int) -> None:
         | termios.IGNCR
         | termios.ICRNL
         | termios.IXON
+        | termios.IXOFF
+        | termios.IXANY
     )
     # Output flags: отключить постобработку вывода
     attrs[1] &= ~termios.OPOST
-    # Control flags: 8 бит данных, без контроля чётности, включить приём
-    attrs[2] &= ~(termios.CSIZE | termios.PARENB)
+    # Control flags: 8N1, без аппаратного контроля потока, включить приём
+    attrs[2] &= ~(termios.CSIZE | termios.PARENB | termios.CSTOPB | termios.CRTSCTS)
     attrs[2] |= termios.CS8 | termios.CREAD | termios.CLOCAL
     # Local flags: отключить эхо, канонический режим и сигналы
     attrs[3] &= ~(
@@ -49,8 +51,8 @@ class SerialDevice:
         self,
         port: str,
         baudrate: int = 115200,
-        timeout: float = 1.0,
-        ready_timeout: float = 0.25,
+        timeout: float = 2.0,
+        ready_timeout: float = 3.0,
     ) -> None:
         self._port = port
         self._baudrate = baudrate
@@ -134,10 +136,13 @@ class SerialDevice:
         if self._fd is None:
             raise DeviceError("порт устройства не открыт")
 
-        self._write_all((frame + "\n").encode("ascii"))
+        payload = (frame + "\n").encode("ascii")
+        self._write_all(payload)
 
         response = self._read_line(self._timeout)
         if response == "READY":
+            # Контроллер только что завершил перезагрузку и пропустил кадр — повторяем отправку
+            self._write_all(payload)
             response = self._read_line(self._timeout)
 
         if response is None:
