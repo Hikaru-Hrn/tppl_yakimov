@@ -1,0 +1,21 @@
+leds 1;
+on 0;
+repeat 10 {
+  set 0 color #FF0000; // Красный
+  wait 100ms;
+  set 0 color #0000FF; // Синий
+  wait 100ms;
+  set 0 color #00FF00; // Зеленый
+  wait 100ms;
+  set 0 color #FFFF00; // Желтый
+  wait 100ms;
+  set 0 color #800080; // Фиолетовый
+  wait 100ms;
+  set 0 color #FFA500; // Оранжевый
+  wait 100ms;
+  set 0 color #FFFFFF; // Белый
+  wait 100ms;
+  set 0 color #FF0000; // Красный
+  wait 2s;
+}
+off 0;
