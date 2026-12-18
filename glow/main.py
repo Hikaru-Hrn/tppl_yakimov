@@ -45,6 +45,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Скорость последовательного порта (по умолчанию 115200)",
     )
     parser.add_argument(
+        "--timeout",
+        type=float,
+        default=2.0,
+        help="Таймаут ожидания ответа OK/ERR от устройства в секундах (по умолчанию 2.0)",
+    )
+    parser.add_argument(
+        "--ready-timeout",
+        type=float,
+        default=3.0,
+        help="Таймаут ожидания READY при подключении к устройству в секундах (по умолчанию 3.0)",
+    )
+    parser.add_argument(
         "--frames",
         action="store_true",
         help="Также вывести сформированные кадры протокола устройства",
@@ -77,7 +89,12 @@ def main(argv: list[str] | None = None) -> int:
         analyze(program)
 
         if args.device is not None:
-            with SerialDevice(args.device, baudrate=args.baudrate) as device:
+            with SerialDevice(
+                args.device,
+                baudrate=args.baudrate,
+                timeout=args.timeout,
+                ready_timeout=args.ready_timeout,
+            ) as device:
                 result = Interpreter(
                     device=device,
                     device_leds=args.device_leds,
