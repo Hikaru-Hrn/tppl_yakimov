@@ -1,21 +1,37 @@
-leds 1;
-on 0;
+leds 8;
+set 0 color #FF0000; // Красный
+set 1 color #0000FF; // Синий
+set 2 color #00FF00; // Зеленый
+set 3 color #FFFF00; // Желтый
+set 4 color #800080; // Фиолетовый
+set 5 color #FFA500; // Оранжевый
+set 6 color #FFFFFF; // Белый
+set 7 color #FF0000; // Красный
+
 repeat 10 {
-  set 0 color #FF0000; // Красный
+  on 0;
   wait 100ms;
-  set 0 color #0000FF; // Синий
+  off 0;
+  on 1;
   wait 100ms;
-  set 0 color #00FF00; // Зеленый
+  off 1;
+  on 2;
   wait 100ms;
-  set 0 color #FFFF00; // Желтый
+  off 2;
+  on 3;
   wait 100ms;
-  set 0 color #800080; // Фиолетовый
+  off 3;
+  on 4;
   wait 100ms;
-  set 0 color #FFA500; // Оранжевый
+  off 4;
+  on 5;
   wait 100ms;
-  set 0 color #FFFFFF; // Белый
+  off 5;
+  on 6;
   wait 100ms;
-  set 0 color #FF0000; // Красный
+  off 6;
+  on 7;
+  wait 100ms;
+  off 7;
   wait 2s;
 }
-off 0;
