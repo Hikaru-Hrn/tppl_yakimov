@@ -13,6 +13,7 @@ class Writer:
         with open(self.filename, "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             writer.writerow(self.headers)
+            f.flush()
             seen = set()
             while not self.stop_event.is_set() or not self.q.empty():
                 try:
@@ -20,7 +21,8 @@ class Writer:
                     if t not in seen:
                         seen.add(t)
                         writer.writerow(t)
+                        f.flush()
                         self.saved += 1
-                        if self.saved % 50 == 0: f.flush()
+
                 except queue.Empty:
                     continue

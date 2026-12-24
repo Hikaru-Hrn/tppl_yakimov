@@ -17,6 +17,8 @@ if __name__ == "__main__":
     parser.add_argument("--duration", type=float, default=60, help="Продолжительность сбора в секундах")
 
     args = parser.parse_args()
+    if args.duration <= 0:
+        parser.error("--duration должен быть положительным")
 
     q1 = queue.Queue()
     q2 = queue.Queue()
@@ -41,17 +43,21 @@ if __name__ == "__main__":
     for t in threads2:
         t.start()
 
-    time.sleep(args.duration)
-    stop_event.set()
-    for t in threads1:
-        t.join()
+    try:
+        time.sleep(args.duration)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        stop_event.set()
+        for t in threads1:
+            t.join()
 
-    for t in threads2:
-        t.join()
+        for t in threads2:
+            t.join()
 
-    writer_stop_event.set()
-    writers1.join()
-    writers2.join()
+        writer_stop_event.set()
+        writers1.join()
+        writers2.join()
 
     total_received1 = sum(w.received for w in workers1)
     total_valid1 = sum(w.valid for w in workers1)
