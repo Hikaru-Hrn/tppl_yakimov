@@ -1,53 +1,62 @@
-
-import socket
-import datetime
-import struct
-from threading import Thread
+import time
+from threading import Thread, Event
 import queue
+import argparse
 
-#host, port = "95.163.237.76", 5123
-host, port = "84.237.21.36", 5123
-# sock = socket.create_connection((host, port))
-# sock.sendall(b"isu_pt")
-# print(sock.recv(1024))   # b"granted"
-# sock.sendall(b"get")
-# packet = sock.recv(15)   # метка времени, данные, контрольная сумма
+from worker import Request
+from writer import Writer
 
-# data = struct.unpack(">Qfh", packet[:-1])
-# checksum = packet[-1]
-# assert sum(packet[:-1]) % 256 == checksum, "Check sum is invalid"
-#
-# dt, tmp, press = data
-# dt = datetime.datetime.fromtimestamp(dt / 1e6)
-# print(data, checksum)
-# print(dt, tmp, press)
 
-class Request:
-    def __init__(self, host, port, q) -> None:
-        self.sock = socket.create_connection((host, port))
-        self.q = q
+hosts = ["95.163.237.76", "84.237.21.36"]
+port1 = 5123
+port2 = 5124
 
-    def __call__(self):
-        self.sock.sendall(b"isu_pt")
-        print(self.sock.recv(1024))   # b"granted"
-        self.sock.sendall(b"get")
-        packet = self.sock.recv(15)   # метка времени, данные, контрольная сумма
-        data = struct.unpack(">Qfh", packet[:-1])
-        checksum = packet[-1]
-        assert sum(packet[:-1]) % 256 == checksum, "Check sum is invalid"
 
-        dt, tmp, press = data
-        dt = datetime.datetime.fromtimestamp(dt / 1e6)
-        print(data, checksum)
-        print(dt, tmp, press)
-        self.q.put((dt, tmp, press))
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Сбор данных с датчиков")
+    parser.add_argument("--duration", type=float, default=60, help="Продолжительность сбора в секундах")
 
-q = queue.Queue()
-t = Thread(target=Request(host, port, q))
-t2 = Thread(target=Request(host, port, q))
+    args = parser.parse_args()
 
-t.start()
-t2.start()
-t.join()
-t2.join()
-print("Done")
+    q1 = queue.Queue()
+    q2 = queue.Queue()
+    stop_event = Event()
+    writer_stop_event = Event()
+
+    workers1 = [Request(hosts, port1, q1, stop_event) for _ in range(4)]
+    workers2 = [Request(hosts, port2, q2, stop_event, packet_size=21, fmt=">Qiii") for _ in range(4)]
+    threads1 = [Thread(target=w) for w in workers1]
+    threads2 = [Thread(target=w) for w in workers2]
+
+    writer1 = Writer(q1, "temp_pressure.csv", ["timestamp_us", "temperature", "pressure"], writer_stop_event)
+    writer2 = Writer(q2, "accel.csv", ["timestamp_us", "x", "y", "z"], writer_stop_event)
+    writers1 = Thread(target=writer1)
+    writers2 = Thread(target=writer2)
+
+    writers1.start()
+    writers2.start()
+
+    for t in threads1:
+        t.start()
+    for t in threads2:
+        t.start()
+
+    time.sleep(args.duration)
+    stop_event.set()
+    for t in threads1:
+        t.join()
+
+    for t in threads2:
+        t.join()
+
+    writer_stop_event.set()
+    writers1.join()
+    writers2.join()
+
+    total_received1 = sum(w.received for w in workers1)
+    total_valid1 = sum(w.valid for w in workers1)
+    total_received2 = sum(w.received for w in workers2)
+    total_valid2 = sum(w.valid for w in workers2)
+
+    print(f"server1: received={total_received1}, valid={total_valid1}, saved={writer1.saved}")
+    print(f"server2: received={total_received2}, valid={total_valid2}, saved={writer2.saved}")
