@@ -3,6 +3,7 @@ from threading import Thread, Event
 import queue
 import argparse
 
+from data_check import clean_temp_pressure, clean_accel
 from worker import Request
 from writer import Writer
 
@@ -64,5 +65,8 @@ if __name__ == "__main__":
     total_received2 = sum(w.received for w in workers2)
     total_valid2 = sum(w.valid for w in workers2)
 
-    print(f"server1: received={total_received1}, valid={total_valid1}, saved={writer1.saved}")
-    print(f"server2: received={total_received2}, valid={total_valid2}, saved={writer2.saved}")
+
+    saved1 = clean_temp_pressure()
+    saved2 = clean_accel()
+    print(f"server1: received={total_received1}, valid={total_valid1}, saved={saved1}")
+    print(f"server2: received={total_received2}, valid={total_valid2}, saved={saved2}")
